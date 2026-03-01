@@ -1,0 +1,15 @@
+{
+  "name": "subsource-telegram-bot",
+  "version": "1.0.0",
+  "description": "SubSource বাংলা সাবটাইটেল Telegram Bot - Vercel Hosted",
+  "private": true,
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@vercel/kv": "^2.0.0"
+  },
+  "devDependencies": {
+    "vercel": "^37.0.0"
+  }
+}
