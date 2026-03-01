@@ -1,47 +1,42 @@
-// ================================================
-// /api/cron  — Vercel Cron Job endpoint
-//
-// Triggered automatically every 5 minutes by the
-// schedule defined in vercel.json.
-//
-// Vercel sends an Authorization header with the
-// value of CRON_SECRET to prevent public invocations.
-// ================================================
+name: 🤖 Subtitle Bot Cron
 
-import { runBot } from '../lib/bot.js';
+# ─────────────────────────────────────────────────────────────
+# Vercel Hobby plan only allows 1 cron/day.
+# This GitHub Actions workflow calls /api/cron every 5 minutes
+# for free, bypassing that limit entirely.
+#
+# Required GitHub Secrets (repo Settings → Secrets → Actions):
+#   VERCEL_APP_URL  →  https://your-app.vercel.app
+#   CRON_SECRET     →  same value as your Vercel env var
+# ─────────────────────────────────────────────────────────────
 
-export const config = {
-  runtime: 'nodejs',
-};
+on:
+  schedule:
+    - cron: '*/5 * * * *'   # every 5 minutes
+  workflow_dispatch:         # allow manual trigger from GitHub UI
 
-export default async function handler(req, res) {
-  // ── Security: only allow Vercel's cron runner ──
-  // (or manual calls that supply the secret)
-  const authHeader = req.headers['authorization'];
-  const cronSecret = process.env.CRON_SECRET;
+jobs:
+  trigger:
+    name: Trigger Bot
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
 
-  if (cronSecret && authHeader !== `Bearer ${cronSecret}`) {
-    return res.status(401).json({ error: 'Unauthorized' });
-  }
+    steps:
+      - name: 🚀 Call /api/cron
+        run: |
+          HTTP_STATUS=$(curl --silent --output /tmp/response.txt \
+            --write-out "%{http_code}" \
+            --max-time 55 \
+            -X GET "${{ secrets.VERCEL_APP_URL }}/api/cron" \
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}")
 
-  // Only accept GET (cron) or POST (manual trigger)
-  if (req.method !== 'GET' && req.method !== 'POST') {
-    return res.status(405).json({ error: 'Method not allowed' });
-  }
+          echo "HTTP Status: $HTTP_STATUS"
+          echo "Response:"
+          cat /tmp/response.txt
 
-  try {
-    const result = await runBot();
+          if [ "$HTTP_STATUS" -ne 200 ]; then
+            echo "❌ Bot returned non-200 status: $HTTP_STATUS"
+            exit 1
+          fi
 
-    return res.status(200).json({
-      success: true,
-      timestamp: new Date().toISOString(),
-      ...result,
-    });
-  } catch (err) {
-    console.error('[Cron] Unhandled error:', err);
-    return res.status(500).json({
-      success: false,
-      error: err.message,
-    });
-  }
-}
+          echo "✅ Bot run complete"
