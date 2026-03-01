@@ -108,16 +108,66 @@ curl -X POST https://your-app.vercel.app/api/trigger \
 
 ## ⏰ Cron Schedule
 
-`vercel.json` এ schedule পরিবর্তন করতে পারবেন:
+### ⚠️ Vercel Hobby Plan সীমাবদ্ধতা
 
-```json
-{ "schedule": "*/5 * * * *" }   // প্রতি ৫ মিনিটে
-{ "schedule": "*/10 * * * *" }  // প্রতি ১০ মিনিটে
-{ "schedule": "*/1 * * * *" }   // প্রতি ১ মিনিটে (সর্বোচ্চ ফ্রি)
+Vercel **Hobby (বিনামূল্যে)** plan এ cron job শুধুমাত্র **দিনে একবার** চালানো যায়।  
+`vercel.json` এ এটি সেট করা আছে: `"0 0 * * *"` (রাত ১২টায় একবার)।
+
+**বেশি ঘন ঘন চালাতে চাইলে — বিনামূল্যে বিকল্প:**
+
+---
+
+### ✅ বিকল্প ১: cron-job.org (সেরা — বিনামূল্যে, প্রতি মিনিটে)
+
+1. [cron-job.org](https://cron-job.org) এ ফ্রি account খুলুন
+2. **"Create cronjob"** ক্লিক করুন
+3. এই সেটিংস দিন:
+
+| সেটিং | মান |
+|-------|-----|
+| URL | `https://your-app.vercel.app/api/cron` |
+| Schedule | প্রতি ৫ মিনিট |
+| Request method | `GET` |
+| Header key | `Authorization` |
+| Header value | `Bearer YOUR_CRON_SECRET` |
+
+4. Save করুন — এটাই যথেষ্ট!
+
+---
+
+### ✅ বিকল্প ২: GitHub Actions (বিনামূল্যে, প্রতি ৫ মিনিট)
+
+`.github/workflows/cron.yml` ফাইল তৈরি করুন:
+
+```yaml
+name: Subtitle Bot Cron
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+jobs:
+  trigger:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger bot
+        run: |
+          curl -X GET "${{ secrets.VERCEL_APP_URL }}/api/cron" \
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}"
 ```
 
-> ⚠️ Vercel Hobby (বিনামূল্যে) plan এ প্রতিদিন ২টি cron job run করা যায়।  
-> বেশি frequency চাইলে Pro plan নিন।
+GitHub repo → **Settings → Secrets** এ যোগ করুন:
+- `VERCEL_APP_URL` = `https://your-app.vercel.app`
+- `CRON_SECRET` = আপনার secret
+
+---
+
+### ✅ বিকল্প ৩: Vercel Pro ($20/মাস)
+
+`vercel.json` এ যেকোনো schedule দিন:
+```json
+{ "schedule": "*/5 * * * *" }
+```
 
 ---
 
